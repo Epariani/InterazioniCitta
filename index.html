@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interazioni tra le città: grano, legna e pesce su un'isola casuale</title>
+<meta name="description" content="Le città di un'isola generata da una passeggiata a caso raccolgono, consumano e si scambiano grano, legna e pesce. Commercio, Lotka–Volterra e catastrofi, tutto nel browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=16b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233d6fa6'/%3E%3Cpath d='M7 20c2-7 6-11 10-10s4 4 8 4c-1 5-6 9-11 8s-5-1-7-2z' fill='%239fc489'/%3E%3Ccircle cx='12' cy='17' r='2.6' fill='%23fff' stroke='%231b2a35'/%3E%3Ccircle cx='21' cy='15' r='2.6' fill='%23fff' stroke='%231b2a35'/%3E%3Cpath d='M14.5 16.5l4-1' stroke='%237a1f1f' stroke-width='1.6'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="pagina">
+
+  <aside class="pannello" aria-label="Impostazioni">
+    <header class="testata">
+      <h1>Interazioni tra le città</h1>
+      <p>Sull'isola nata da una passeggiata a caso, ogni città raccoglie grano, legna e
+      pesce dal suo territorio e ne consuma un po' di ciascuno. I mercanti portano la
+      merce dove costa di più, se il viaggio vale la spesa. Poi arrivano le catastrofi.</p>
+    </header>
+
+    <div class="comandi">
+      <button id="gioca" type="button" class="primario">Pausa</button>
+      <button id="salta" type="button" title="Simula 100 anni in un colpo">+100 anni</button>
+      <button id="ricomincia" type="button" class="leggero">Ricomincia</button>
+    </div>
+
+    <form id="impostazioni" autocomplete="off">
+      <details class="gruppo" open>
+        <summary>Commercio</summary>
+        <div class="controllo">
+          <label class="spunta grande"><input type="checkbox" id="c-commercio" checked> Le città commerciano</label>
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-lam">Costo del viaggio λ</label><output id="o-lam"></output></div>
+          <input id="c-lam" type="range" min="-2" max="0.5" step="0.05">
+          <p class="nota">Ogni ora di strada si perde la frazione 1 − e<sup>−λ</sup> del carico. Si spedisce
+          solo se il prezzo all'arrivo compensa la perdita.</p>
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-kappa">Prontezza dei mercanti κ</label><output id="o-kappa"></output></div>
+          <input id="c-kappa" type="range" min="0.5" max="30" step="0.5">
+        </div>
+        <div class="controllo">
+          <label class="spunta"><input type="checkbox" id="c-pagare" checked> Chi compra paga (nessuno spende più di quanto ha)</label>
+        </div>
+      </details>
+
+      <details class="gruppo">
+        <summary>Migrazioni</summary>
+        <div class="controllo">
+          <label class="spunta grande"><input type="checkbox" id="c-migrazioni"> Le persone si spostano</label>
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-mu">Propensione a partire μ</label><output id="o-mu"></output></div>
+          <input id="c-mu" type="range" min="0.1" max="3" step="0.1">
+          <p class="nota">Si parte verso una città dove si vive meglio, se la differenza vale le ore di viaggio.</p>
+        </div>
+      </details>
+
+      <details class="gruppo" open>
+        <summary>Catastrofi</summary>
+        <div class="controllo">
+          <div class="riga"><label for="c-tasso">Catastrofi a caso</label><output id="o-tasso"></output></div>
+          <input id="c-tasso" type="range" min="0" max="0.1" step="0.005">
+          <p class="nota">Per città e per anno: incendi, siccità, tempeste, alluvioni, epidemie.</p>
+        </div>
+        <p class="nota">Clicca una città per sceglierla e colpirla con una catastrofe. Clicca una strada
+        per farla franare (o per riaprirla).</p>
+      </details>
+
+      <details class="gruppo">
+        <summary>Isola</summary>
+        <div class="seme">
+          <label for="seme">Seme</label>
+          <input id="seme" type="number" min="0" step="1" inputmode="numeric">
+          <button id="nuova" type="button">Nuova isola</button>
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-citta">Città al massimo</label><output id="o-citta"></output></div>
+          <input id="c-citta" type="range" min="3" max="20" step="1">
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-ris">Risoluzione</label>
+            <select id="c-ris"><option value="768">768 px (veloce)</option><option value="1024">1024 px</option><option value="1536">1536 px</option></select></div>
+        </div>
+        <div class="controllo">
+          <div class="riga"><label for="c-vel">Velocità</label><output id="o-vel"></output></div>
+          <input id="c-vel" type="range" min="1" max="60" step="1">
+        </div>
+      </details>
+
+      <fieldset class="livelli">
+        <legend>Cosa mostrare</legend>
+        <div class="viste" role="radiogroup" aria-label="Sfondo">
+          <label><input type="radio" name="vista" value="mappa" checked> Mappa</label>
+          <label><input type="radio" name="vista" value="risorse"> Risorse</label>
+          <label><input type="radio" name="vista" value="territori"> Territori</label>
+        </div>
+        <div class="viste merci" role="radiogroup" aria-label="Merci">
+          <label><input type="radio" name="merce" value="tutte" checked> Tutte</label>
+          <label><input type="radio" name="merce" value="0"> Grano</label>
+          <label><input type="radio" name="merce" value="1"> Legna</label>
+          <label><input type="radio" name="merce" value="2"> Pesce</label>
+        </div>
+        <div class="spunte">
+          <label><input type="checkbox" name="carovane" checked> Carovane</label>
+          <label><input type="checkbox" name="numeri" checked> Numeri delle città</label>
+        </div>
+      </fieldset>
+    </form>
+
+    <div class="azioni">
+      <button id="condividi" type="button">Copia link</button>
+      <button id="ripristina" type="button" class="leggero">Valori iniziali</button>
+    </div>
+
+    <details class="come">
+      <summary>Il modello</summary>
+      <ol>
+        <li><b>Territori.</b> Ogni pixel appartiene alla città che si raggiunge con meno fatica
+          (a piedi o in barca), entro un'ora e mezza. Il grano cresce in pianura, la legna nei
+          boschi tra 100 e 1400 m, il pesce nelle acque costiere e nei laghi.</li>
+        <li><b>Lotka–Volterra.</b> Ogni risorsa ricresce in modo logistico,
+          dR/dt = gR(1 − R/K) − aPR, e gli abitanti la raccolgono come predatori una preda.
+          La legna ricresce piano (g = 0,08 all'anno), il grano in fretta (0,8).</li>
+        <li><b>Bisogni.</b> Ogni migliaio di abitanti consuma una unità all'anno di ogni risorsa.
+          Con le scorte che coprono x del bisogno, la soddisfazione è la media geometrica
+          σ = (x<sub>grano</sub> x<sub>legna</sub> x<sub>pesce</sub>)<sup>1/3</sup> e la popolazione
+          cresce se σ &gt; 0,8.</li>
+        <li><b>Prezzi.</b> Una merce costa l'inverso degli anni di scorta: p = P/S.</li>
+        <li><b>Commercio.</b> Da i a j la merce parte se ln p<sub>j</sub> − ln p<sub>i</sub> &gt; λT<sub>ij</sub>
+          (T = ore di strada): arriva solo la frazione e<sup>−λT</sup>. Chi compra paga al prezzo
+          di partenza.</li>
+        <li><b>Catastrofi.</b> Incendio: −90% di bosco. Siccità: −80% di grano. Tempesta:
+          −80% di pesce. Alluvione: −80% delle scorte. Epidemia: −30% degli abitanti.
+          Frana: una strada resta chiusa finché non la riapri.</li>
+      </ol>
+    </details>
+  </aside>
+
+  <main class="carta">
+    <div class="tela">
+      <canvas id="mappa" width="1024" height="1024" aria-label="Mappa dell'isola con città, strade e carovane. Clicca una città per sceglierla, una strada per chiuderla."></canvas>
+      <p id="stato" class="stato" role="status" aria-live="polite">Caricamento…</p>
+      <div id="anno" class="anno"></div>
+    </div>
+    <p id="lettura" class="lettura">Passa sulla mappa: città e strade dicono che cosa fanno.</p>
+    <dl id="numeri" class="numeri"></dl>
+  </main>
+
+  <aside class="cruscotto" aria-label="Andamento">
+    <section>
+      <h2>Popolazione dell'isola</h2>
+      <canvas id="g-tot" width="640" height="320" aria-label="Popolazione totale nel tempo"></canvas>
+      <p class="legenda"><span class="l-tot"></span> totale (migliaia) <span class="l-iso"></span> equilibrio delle città isolate <span class="l-tetto"></span> tetto</p>
+    </section>
+    <section id="scheda" class="scheda">
+      <h2 id="s-nome">Nessuna città scelta</h2>
+      <p id="s-sotto" class="nota">Clicca una città sulla mappa.</p>
+      <div id="s-corpo" hidden>
+        <table class="tabella">
+          <thead><tr><th></th><th>R/K</th><th>scorte</th><th>prezzo</th><th>saldo</th></tr></thead>
+          <tbody id="s-righe"></tbody>
+        </table>
+        <canvas id="g-citta" width="640" height="320" aria-label="Popolazione e risorse della città scelta"></canvas>
+        <p class="legenda"><span class="l-pop"></span> abitanti <span class="l-g"></span> grano <span class="l-l"></span> legna <span class="l-p"></span> pesce (R/K)</p>
+        <div class="disastri" id="s-disastri"></div>
+      </div>
+    </section>
+    <section>
+      <h2>Diario</h2>
+      <ol id="diario" class="diario" reversed></ol>
+    </section>
+  </aside>
+
+</div>
+<script>
+  // aperto con un doppio clic (file://) i moduli JavaScript non si caricano
+  if (location.protocol === 'file:') {
+    document.getElementById('stato').innerHTML = 'Il sito va aperto da un server, non con un doppio clic sul file:<br>' +
+      'nella cartella <code>python3 -m http.server</code>, poi <code>http://localhost:8000</code>.';
+    document.getElementById('stato').classList.add('errore');
+  }
+</script>
+<script type="module" src="js/app.js?v=16b"></script>
+</body>
+</html>

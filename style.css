@@ -1,0 +1,295 @@
+/* Interazioni tra le città — la stessa carta nautica di Isole casuali
+   (casella 3), con un cruscotto a destra per i grafici. */
+:root {
+  --mare: #3d6fa6;          /* lo stesso blu del mare aperto nella mappa */
+  --mare-scuro: #2e5885;
+  --carta: #eef2f3;
+  --inchiostro: #1b2a35;
+  --tenue: #5b6b76;
+  --linea: #c3cfd5;
+  --strada: #7a1f1f;
+  --grano: #eb6834;
+  --legna: #1baf7a;
+  --pesce: #2a78d6;
+  --viola: #6250d6;
+  --serif: "Alegreya", Georgia, "Times New Roman", serif;
+  --sans: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 16px/1.45 var(--sans);
+  color: var(--inchiostro);
+  background: var(--mare);
+}
+
+.pagina {
+  display: grid;
+  grid-template-columns: minmax(290px, 340px) 1fr minmax(300px, 380px);
+  min-height: 100vh;
+}
+
+/* ---------------- pannello delle impostazioni ---------------- */
+.pannello {
+  background: var(--carta);
+  padding: 28px 26px 32px;
+  overflow-y: auto;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+  border-right: 1px solid var(--mare-scuro);
+}
+.testata h1 {
+  font: italic 500 2.6rem/1 var(--serif);
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+.testata p { margin: 0 0 22px; color: var(--tenue); max-width: 36ch; }
+
+.seme {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--linea);
+}
+.seme label { font-weight: 700; }
+.seme input {
+  width: 100%;
+  font: 500 1.05rem var(--sans);
+  padding: 7px 9px;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--inchiostro);
+}
+
+button {
+  font: 500 0.98rem var(--sans);
+  padding: 8px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--inchiostro);
+  background: transparent;
+  color: var(--inchiostro);
+  cursor: pointer;
+}
+button:hover { background: rgba(27, 42, 53, 0.06); }
+button.primario { background: var(--strada); border-color: var(--strada); color: #fff; }
+button.primario:hover { background: #631818; }
+button.leggero { border-color: transparent; color: var(--tenue); text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--strada); outline-offset: 2px; }
+
+details.gruppo { border-bottom: 1px solid var(--linea); }
+details.gruppo > summary,
+details.come > summary {
+  font: italic 500 1.2rem var(--serif);
+  padding: 14px 0 10px;
+  cursor: pointer;
+  list-style: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details.gruppo > summary::after,
+details.come > summary::after {
+  content: "+";
+  float: right;
+  font: 400 1.2rem var(--sans);
+  color: var(--tenue);
+}
+details[open].gruppo > summary::after,
+details[open].come > summary::after { content: "−"; }
+
+.controllo { padding: 4px 0 12px; }
+.controllo .riga {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.controllo label { font-weight: 500; }
+.controllo output { color: var(--tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.controllo .nota { margin: 2px 0 0; font-size: 0.86rem; color: var(--tenue); }
+.controllo select {
+  font: 1rem var(--sans);
+  padding: 5px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--inchiostro);
+}
+.controllo .spunta { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 0.95rem; }
+
+input[type="range"] {
+  width: 100%;
+  margin: 6px 0 0;
+  accent-color: var(--strada);
+}
+
+fieldset.livelli { border: 0; padding: 6px 0 14px; margin: 0; border-bottom: 1px solid var(--linea); }
+fieldset.livelli legend { font: italic 500 1.2rem var(--serif); padding: 0; margin-bottom: 8px; }
+.viste {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  border: 1px solid var(--inchiostro);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.viste label { position: relative; text-align: center; font-size: 0.92rem; padding: 6px 4px; cursor: pointer; }
+.viste label + label { border-left: 1px solid var(--inchiostro); }
+.viste input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.viste label:has(input:checked) { background: var(--inchiostro); color: var(--carta); }
+.viste label:has(input:focus-visible) { outline: 2px solid var(--strada); outline-offset: -3px; }
+.spunte { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 0.95rem; }
+.spunte label { display: flex; gap: 7px; align-items: center; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--strada); }
+
+.azioni { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0 6px; }
+
+details.come { margin-top: 10px; }
+details.come ol { margin: 0; padding-left: 1.3em; color: var(--tenue); font-size: 0.95rem; }
+details.come li { margin-bottom: 6px; }
+
+/* ---------------- la carta ---------------- */
+.carta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--carta);
+}
+.tela {
+  position: relative;
+  width: min(100%, calc(100vh - 110px));
+  aspect-ratio: 1;
+}
+.tela canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.tela canvas { touch-action: none; }
+.riquadro {
+  position: absolute;
+  border: 1.5px dashed #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(27, 42, 53, 0.45);
+  pointer-events: none;
+}
+.riquadro[hidden] { display: none; }
+.intera {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  background: var(--carta);
+  border-color: var(--carta);
+  color: var(--inchiostro);
+}
+.intera:hover { background: #ffffff; }
+.intera[hidden] { display: none; }
+.suggerimento { margin: 0 0 8px; font-size: 0.88rem; color: #c4d5e3; text-align: center; }
+.stato {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(27, 42, 53, 0.82);
+  color: var(--carta);
+  font-size: 0.92rem;
+}
+.stato:empty { display: none; }
+.stato.errore { background: var(--strada); }
+
+.lettura {
+  margin: 10px 0 6px;
+  min-height: 1.45em;
+  font-variant-numeric: tabular-nums;
+  color: #dbe6ee;
+}
+.numeri {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 28px;
+  margin: 0;
+  max-width: calc(100vh - 140px);
+}
+.numeri div { display: flex; flex-direction: column; align-items: center; }
+.numeri dt { font-size: 0.85rem; color: #c4d5e3; order: 2; }
+.numeri dd { margin: 0; font: italic 500 1.35rem/1.2 var(--serif); order: 1; font-variant-numeric: tabular-nums; }
+
+/* ---------------- comandi della simulazione ---------------- */
+.comandi { display: flex; gap: 8px; padding: 0 0 16px; border-bottom: 1px solid var(--linea); }
+.comandi .primario { min-width: 6.5em; }
+.controllo .spunta.grande { font-size: 1rem; font-weight: 500; margin-top: 0; }
+.seme { border-bottom: 0; padding: 4px 0 12px; }
+.viste { grid-template-columns: repeat(3, 1fr); }
+.viste.merci { grid-template-columns: repeat(4, 1fr); }
+.viste.merci label:nth-child(2):has(input:checked) { background: var(--grano); }
+.viste.merci label:nth-child(3):has(input:checked) { background: var(--legna); }
+.viste.merci label:nth-child(4):has(input:checked) { background: var(--pesce); }
+.anno {
+  position: absolute; left: 14px; bottom: 12px;
+  font: italic 500 1.5rem var(--serif); color: var(--carta);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.tela canvas { cursor: default; }
+.tela canvas.punta { cursor: pointer; }
+
+/* ---------------- cruscotto ---------------- */
+.cruscotto {
+  background: var(--carta);
+  padding: 22px 22px 28px;
+  overflow-y: auto;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+  border-left: 1px solid var(--mare-scuro);
+}
+.cruscotto section { padding: 0 0 16px; margin-bottom: 14px; border-bottom: 1px solid var(--linea); }
+.cruscotto section:last-child { border-bottom: 0; }
+.cruscotto h2 { font: italic 500 1.3rem var(--serif); margin: 0 0 8px; }
+.cruscotto canvas { width: 100%; height: auto; display: block; }
+.cruscotto .nota { margin: 0 0 6px; font-size: 0.9rem; color: var(--tenue); }
+.legenda { margin: 4px 0 0; font-size: 0.82rem; color: var(--tenue); line-height: 1.6; }
+.legenda span { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid; vertical-align: middle; margin: 0 3px 0 8px; }
+.legenda span:first-child { margin-left: 0; }
+.l-tot, .l-pop { border-color: var(--inchiostro) !important; }
+.l-iso { border-top-style: dashed !important; border-color: var(--tenue) !important; }
+.l-tetto { border-top-style: dotted !important; border-color: var(--tenue) !important; }
+.l-g { border-color: var(--grano) !important; }
+.l-l { border-color: var(--legna) !important; }
+.l-p { border-color: var(--pesce) !important; }
+.tabella { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+.tabella th { font-weight: 500; color: var(--tenue); text-align: right; padding: 2px 4px; border-bottom: 1px solid var(--linea); }
+.tabella td { text-align: right; padding: 3px 4px; }
+.tabella td:first-child, .tabella th:first-child { text-align: left; }
+.tabella .pallino { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.disastri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.disastri button { font-size: 0.88rem; padding: 5px 9px; }
+.diario { margin: 0; padding-left: 0; list-style: none; font-size: 0.88rem; color: var(--tenue); max-height: 220px; overflow-y: auto; }
+.diario li { padding: 3px 0; border-bottom: 1px dotted var(--linea); }
+.diario b { color: var(--inchiostro); font-weight: 500; }
+
+/* ---------------- schermi stretti ---------------- */
+@media (max-width: 1280px) {
+  .pagina { grid-template-columns: minmax(290px, 340px) 1fr; }
+  .cruscotto { grid-column: 1 / -1; position: static; max-height: none; border-left: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; }
+}
+@media (max-width: 860px) {
+  .pagina { grid-template-columns: 1fr; }
+  .carta { order: -1; padding: 12px; }
+  .tela { width: 100%; }
+  .pannello { position: static; max-height: none; border-right: 0; }
+  .numeri { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
